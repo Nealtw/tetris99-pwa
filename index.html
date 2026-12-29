@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>TETRIS 99 — 極速99挑戰</title>
+  <meta name="description" content="深海碳纖競技黑金風格掌機俄羅斯方塊，速度從 Lv.1 飆升至 Lv.99，撐過速度 99 即可破關！支援直橫旋轉、外接手把與 Android / iOS PWA 離線安裝。" />
+  <meta name="theme-color" content="#15181c" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Tetris 99" />
+
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
+  <link rel="stylesheet" href="./styles.css?v=16" />
+</head>
+<body data-theme="obsidian">
+  <main class="console-shell" id="console-shell" aria-label="Tetris 99 競技黑金掌機">
+    <h1 class="sr-only">Tetris 99 極速99挑戰</h1>
+
+    <!-- UPPER AREA: MAXIMIZED FRAMELESS OLED GAME SCREEN -->
+    <section class="screen-section" aria-label="遊戲螢幕">
+      <div class="screen-bezel">
+        <div class="lcd-screen" id="lcd-screen">
+          <!-- Compact Left HUD -->
+          <aside class="lcd-hud lcd-hud-left" aria-label="暫存與分數">
+            <div class="preview-box">
+              <span class="hud-label">HOLD</span>
+              <canvas id="hold-canvas" width="128" height="128"></canvas>
+            </div>
+            <div class="hud-block">
+              <span class="hud-label">SCORE</span>
+              <span class="hud-value" id="hud-score">000000</span>
+            </div>
+            <div class="hud-block">
+              <span class="hud-label">BEST</span>
+              <span class="hud-value sm" id="hud-hiscore">000000</span>
+            </div>
+            <div class="hud-block no-border">
+              <span class="hud-label">LINES</span>
+              <span class="hud-value sm" id="hud-lines">000</span>
+            </div>
+          </aside>
+
+          <!-- Centered Hero 10x20 Playfield -->
+          <div class="playfield-wrap">
+            <canvas id="board-canvas" width="200" height="400" aria-label="俄羅斯方塊遊戲畫面"></canvas>
+
+            <!-- In-Screen Overlay (Title / Pause / Game Over / Victory) -->
+            <div class="lcd-overlay" id="lcd-overlay" role="status" aria-live="polite">
+              <div class="overlay-badge" id="overlay-badge">SPEED 99 CHALLENGE</div>
+              <div class="overlay-title" id="overlay-title">TETRIS 99</div>
+              <div class="overlay-sub" id="overlay-sub">撐過速度 99 即破關</div>
+
+              <div class="start-speed-picker" id="start-speed-picker">
+                <span class="picker-label">起始速度</span>
+                <div class="picker-options" role="radiogroup" aria-label="選擇起始速度">
+                  <button type="button" class="speed-opt active" data-speed="1">01</button>
+                  <button type="button" class="speed-opt" data-speed="25">25</button>
+                  <button type="button" class="speed-opt" data-speed="50">50</button>
+                  <button type="button" class="speed-opt" data-speed="75">75</button>
+                  <button type="button" class="speed-opt" data-speed="95">95</button>
+                </div>
+              </div>
+
+              <div class="overlay-stats" id="overlay-stats" hidden>
+                <div>SCORE <strong id="final-score">0</strong></div>
+                <div>SPEED <strong id="final-speed">01</strong>/99</div>
+                <div>LINES <strong id="final-lines">0</strong></div>
+              </div>
+
+              <button type="button" class="lcd-start-btn" id="lcd-start-btn">▶ 開始挑戰</button>
+            </div>
+          </div>
+
+          <!-- Compact Right HUD -->
+          <aside class="lcd-hud lcd-hud-right" aria-label="下一方塊與速度">
+            <div class="preview-box next-box">
+              <span class="hud-label">NEXT</span>
+              <canvas id="next-canvas" width="160" height="520"></canvas>
+            </div>
+            <div class="hud-block speed-block">
+              <span class="hud-label">SPEED</span>
+              <span class="hud-speed-num"><strong id="hud-speed">01</strong>/99</span>
+              <div class="speed-meter" aria-hidden="true">
+                <div class="speed-meter-fill" id="speed-meter-fill"></div>
+              </div>
+            </div>
+            <div class="hud-status-col" aria-hidden="true">
+              <span class="hud-flag" id="hud-sound-flag">♪ ON</span>
+              <span class="hud-flag" id="hud-pause-flag">PLAY</span>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- LOWER AREA: OBSIDIAN GOLD TACTILE CONTROL DECK -->
+    <section class="controls-section" aria-label="掌機操作區">
+      <!-- Utility Pill Row -->
+      <div class="utility-row">
+        <button type="button" class="util-pill" id="btn-start" aria-label="開始或暫停">
+          <span id="label-start">START</span>
+        </button>
+        <button type="button" class="util-pill" id="btn-sound" aria-label="切換音效">
+          <span id="label-sound">SOUND</span>
+        </button>
+        <button type="button" class="util-pill" id="btn-theme" aria-label="切換顯示色調">
+          <span>THEME</span>
+        </button>
+        <button type="button" class="util-pill" id="btn-fullscreen" aria-label="切換全螢幕">
+          <span id="label-fullscreen">FULL</span>
+        </button>
+      </div>
+
+      <!-- Main Thumb Controls: D-Pad + Hold + B/A (Exact preserved positions & sizes) -->
+      <div class="thumb-deck">
+        <!-- Left: Sculpted Obsidian D-Pad -->
+        <div class="dpad-zone">
+          <div class="dpad-well">
+            <div class="dpad-cross" role="group" aria-label="方向鍵">
+              <button type="button" class="dpad-btn dpad-up" id="btn-up" data-action="hardDrop" aria-label="瞬間落下">
+                <span class="dpad-arrow">▲</span>
+              </button>
+              <button type="button" class="dpad-btn dpad-left" id="btn-left" data-action="left" aria-label="向左移動">
+                <span class="dpad-arrow">◀</span>
+              </button>
+              <div class="dpad-center" aria-hidden="true">
+                <span class="dpad-dimple"></span>
+              </div>
+              <button type="button" class="dpad-btn dpad-right" id="btn-right" data-action="right" aria-label="向右移動">
+                <span class="dpad-arrow">▶</span>
+              </button>
+              <button type="button" class="dpad-btn dpad-down" id="btn-down" data-action="softDrop" aria-label="加速下落">
+                <span class="dpad-arrow">▼</span>
+              </button>
+            </div>
+          </div>
+          <div class="dpad-hints" aria-hidden="true">
+            <span>▲ 瞬落</span>
+            <span>▼ 速降</span>
+          </div>
+        </div>
+
+        <!-- Right: Hold + Angled Gunmetal B & Champagne-Gold A -->
+        <div class="action-zone">
+          <div class="hold-row">
+            <button type="button" class="hold-btn" id="btn-hold" data-action="hold" aria-label="暫存方塊">
+              <span>HOLD</span>
+            </button>
+          </div>
+          <div class="ab-housing">
+            <div class="ab-unit b-unit">
+              <button type="button" class="ab-btn ab-btn-b" id="btn-b" data-action="rotateCCW" aria-label="逆時針旋轉">
+                <span class="ab-icon">↺</span>
+              </button>
+              <span class="ab-letter">B</span>
+            </div>
+            <div class="ab-unit a-unit">
+              <button type="button" class="ab-btn ab-btn-a" id="btn-a" data-action="rotateCW" aria-label="順時針旋轉">
+                <span class="ab-icon">↻</span>
+              </button>
+              <span class="ab-letter">A</span>
+            </div>
+          </div>
+          <div class="ab-hints" aria-hidden="true">
+            <span>B 逆轉</span>
+            <span>A 順轉</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Clean Functional Footer: Reset + Key/Pad + Optional Install -->
+      <div class="deck-footer">
+        <div class="footer-actions">
+          <button type="button" class="micro-reset" id="btn-reset" aria-label="重新開始">↺ RESET</button>
+          <button type="button" class="micro-pad" id="btn-gamepad" aria-label="鍵盤與外接手把按鍵設定">
+            <span class="pad-dot" id="pad-dot" aria-hidden="true"></span>
+            <span>KEY/PAD</span>
+          </button>
+        </div>
+        <button type="button" class="install-chip" id="btn-install" hidden aria-label="安裝成桌面 APP">
+          ＋ 安裝 APP
+        </button>
+      </div>
+    </section>
+
+    <!-- Input Remapping Modal (PC Keyboard + Bluetooth/Wired Xbox Gamepad) -->
+    <div class="gamepad-modal" id="gamepad-modal" role="dialog" aria-modal="true" aria-labelledby="gp-modal-title" hidden>
+      <div class="gp-card">
+        <div class="gp-header">
+          <h2 class="gp-title" id="gp-modal-title">按鍵自訂設定</h2>
+          <button type="button" class="gp-close" id="gp-close-x" aria-label="關閉設定">✕</button>
+        </div>
+
+        <div class="gp-tabs" role="tablist" aria-label="切換輸入裝置">
+          <button type="button" class="gp-tab-btn active" id="tab-keyboard" role="tab" aria-selected="true" data-tab="keyboard">鍵盤 (PC)</button>
+          <button type="button" class="gp-tab-btn" id="tab-gamepad" role="tab" aria-selected="false" data-tab="gamepad">手把 (Xbox)</button>
+        </div>
+
+        <!-- Keyboard Remap Panel -->
+        <div class="gp-panel" id="kb-panel" role="tabpanel" aria-labelledby="tab-keyboard">
+          <div class="gp-live-input" id="kb-live-hint">點選右側按鍵後，直接按下鍵盤上的任意鍵即可綁定</div>
+          <div class="gp-list" id="kb-bind-list" role="list">
+            <!-- Populated dynamically by game.js -->
+          </div>
+          <div class="gp-footer">
+            <button type="button" class="gp-btn secondary" id="kb-reset-default">恢復鍵盤預設</button>
+            <button type="button" class="gp-btn primary" id="kb-done">完成</button>
+          </div>
+        </div>
+
+        <!-- Gamepad Remap Panel -->
+        <div class="gp-panel" id="gp-panel" role="tabpanel" aria-labelledby="tab-gamepad" hidden>
+          <div class="gp-status" id="gp-status">
+            <span class="gp-status-dot" id="gp-status-dot"></span>
+            <span class="gp-status-text" id="gp-status-text">未偵測到手把（請連線藍芽或有線手把並按任意鍵）</span>
+          </div>
+          <div class="gp-live-input" id="gp-live-input" aria-live="polite">按鍵測試：等待手把輸入…</div>
+
+          <div class="gp-list" id="gp-bind-list" role="list">
+            <!-- Populated dynamically by game.js -->
+          </div>
+
+          <label class="gp-toggle-row">
+            <input type="checkbox" id="gp-stick-toggle" checked />
+            <span>啟用左類比搖桿控制方向（左 / 右 / 加速下落）</span>
+          </label>
+
+          <div class="gp-footer">
+            <button type="button" class="gp-btn secondary" id="gp-reset-default">恢復 Xbox 預設</button>
+            <button type="button" class="gp-btn primary" id="gp-done">完成</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Non-intrusive Toast -->
+    <div class="console-toast" id="console-toast" role="status" aria-live="polite" hidden></div>
+  </main>
+
+  <script src="./game.js?v=16"></script>
+</body>
+</html>
